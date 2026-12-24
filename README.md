@@ -25,6 +25,8 @@ Screenshots below were captured from the running local app with its demo student
 | ![Student dashboard with the daily briefing and deadline planner](docs/evaluation/screenshots/dashboard-student.png) | ![Instructor deadline board with assignment filters](docs/evaluation/screenshots/deadlines-board-instructor.png) |
 | **Personal task editing** | **Project workspace** |
 | ![Inline task editing form](docs/evaluation/screenshots/tasks-edit.png) | ![Student project with linked course deadline and reference file](docs/evaluation/screenshots/projects-student.png) |
+| **Instructor deadline setup** | **Instructor grading result** |
+| ![Instructor deadline form and assignment board](docs/evaluation/screenshots/deadlines-instructor.png) | ![Instructor view after saving a grade and feedback](docs/evaluation/screenshots/submission-graded-instructor.png) |
 | **Instructor grading** | **Student feedback** |
 | ![Instructor review and grading form](docs/evaluation/screenshots/submissions-instructor.png) | ![Student view of grade and instructor feedback](docs/evaluation/screenshots/submission-feedback-student.png) |
 | **Course analytics** | **Student inbox** |

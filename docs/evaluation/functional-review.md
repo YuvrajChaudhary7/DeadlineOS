@@ -17,7 +17,7 @@ This review combines automated API and backup checks with a walkthrough of the r
 
 ## Screenshots
 
-The PNGs in [`screenshots/`](screenshots/) are captures of the running local UI with demo data. The repository README shows the main student and instructor screens.
+The ten PNGs in [`screenshots/`](screenshots/) are captures of the running local UI with demo data. The root README presents all ten student and instructor views in a gallery.
 
 ## Environment limits
 
