@@ -16,6 +16,20 @@ DeadlineOS is a deadline and coursework workspace for students and instructors. 
 
 Task risk is a heuristic and workload suggestions are advisory. They are not predictions. Quick Capture parses supported date phrases in the browser; task text is not sent to an AI service.
 
+## Screenshots
+
+Screenshots below were captured from the running local app with its demo student and instructor accounts.
+
+| Student dashboard | Instructor assignment board |
+|---|---|
+| ![Student dashboard with the daily briefing and deadline planner](docs/evaluation/screenshots/dashboard-student.png) | ![Instructor deadline board with assignment filters](docs/evaluation/screenshots/deadlines-board-instructor.png) |
+| **Personal task editing** | **Project workspace** |
+| ![Inline task editing form](docs/evaluation/screenshots/tasks-edit.png) | ![Student project with linked course deadline and reference file](docs/evaluation/screenshots/projects-student.png) |
+| **Instructor grading** | **Student feedback** |
+| ![Instructor review and grading form](docs/evaluation/screenshots/submissions-instructor.png) | ![Student view of grade and instructor feedback](docs/evaluation/screenshots/submission-feedback-student.png) |
+| **Course analytics** | **Student inbox** |
+| ![Instructor course analytics](docs/evaluation/screenshots/analytics-instructor.png) | ![Student notifications for assignment and grading updates](docs/evaluation/screenshots/inbox-student.png) |
+
 ## Run locally on Windows
 
 ### 1. Install Python

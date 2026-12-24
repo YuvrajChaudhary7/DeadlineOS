@@ -80,6 +80,16 @@ def create_app():
     def current_user():
         return db.session.get(User, int(get_jwt_identity()))
 
+    def active_user_required(fn):
+        @wraps(fn)
+        @jwt_required()
+        def wrapped(*args, **kwargs):
+            user = current_user()
+            if not user or not user.is_active:
+                return jsonify(error="unauthorized"), 401
+            return fn(*args, **kwargs)
+        return wrapped
+
     def roles(*allowed):
         def decorator(fn):
             @wraps(fn)
@@ -248,12 +258,12 @@ def create_app():
         return jsonify(access_token=token, user={"id": user.id, "email": user.email, "role": user.role, "name": f"{user.first_name} {user.last_name}"})
 
     @app.get("/api/auth/me")
-    @jwt_required()
+    @active_user_required
     def me():
         user = current_user(); return jsonify(id=user.id, email=user.email, role=user.role, first_name=user.first_name, last_name=user.last_name)
 
     @app.post("/api/auth/logout")
-    @jwt_required()
+    @active_user_required
     def logout():
         user = current_user(); audit(user.id, "logout", "user", user.id); db.session.commit()
         return jsonify(message="signed out")
@@ -413,7 +423,7 @@ def create_app():
         return jsonify(message="Your account and associated data were deleted.")
 
     @app.get("/api/courses")
-    @jwt_required()
+    @active_user_required
     def list_courses():
         user = current_user()
         query = Course.query.filter_by(staff_id=user.id) if user.role == "staff" else Course.query
@@ -454,7 +464,7 @@ def create_app():
         return jsonify(id=enrollment.id, status="active"), 201
 
     @app.get("/api/deadlines")
-    @jwt_required()
+    @active_user_required
     def list_deadlines():
         user = current_user()
         include_closed = user.role == "staff" and request.args.get("include_closed", "false").lower() == "true"
@@ -885,7 +895,7 @@ def create_app():
                        summary={"open": len(open_events), "overdue": len(overdue), "next_7_days": len(upcoming), "due_today": len(today_items)})
 
     @app.get("/api/announcements")
-    @jwt_required()
+    @active_user_required
     def list_announcements():
         user = current_user(); query = Announcement.query.join(Course)
         if user.role == "student": query = query.join(Enrollment, Enrollment.course_id == Course.id).filter(Enrollment.user_id == user.id, Enrollment.status == "active")
@@ -974,7 +984,7 @@ def create_app():
         return jsonify(id=staff.id,is_active=staff.is_active)
 
     @app.get("/api/submissions")
-    @jwt_required()
+    @active_user_required
     def list_submissions():
         user = current_user()
         query = Submission.query.join(Deadline)
@@ -997,14 +1007,14 @@ def create_app():
         return paginated_json(results, page) if page else jsonify(results)
 
     @app.get("/api/notifications")
-    @jwt_required()
+    @active_user_required
     def list_notifications():
         user = current_user(); rows, page = list_page(Notification.query.filter_by(user_id=user.id).order_by(Notification.created_at.desc()))
         result = [{"id": n.id, "message": n.message, "kind": n.kind, "is_read": n.is_read, "created_at": as_utc(n.created_at).isoformat()} for n in rows]
         return paginated_json(result, page) if page else jsonify(result)
 
     @app.put("/api/notifications/<int:notification_id>/read")
-    @jwt_required()
+    @active_user_required
     def mark_notification_read(notification_id):
         user = current_user(); notification = db.session.get(Notification, notification_id)
         if not notification or notification.user_id != user.id: return jsonify(error="notification not found"), 404
@@ -1062,7 +1072,7 @@ def create_app():
         return jsonify(id=row.id, status=row.status, submitted_at=as_utc(row.submitted_at).isoformat(), attempt_number=attempt_number), 201
 
     @app.get("/api/submissions/<int:submission_id>/attempts")
-    @jwt_required()
+    @active_user_required
     def list_submission_attempts(submission_id):
         user = current_user(); row = db.session.get(Submission, submission_id)
         if not row: return jsonify(error="submission not found"), 404
@@ -1075,7 +1085,7 @@ def create_app():
                         "note": a.note, "file_name": a.file_name} for a in attempts])
 
     @app.get("/api/submissions/<int:submission_id>/attempts/<int:attempt_number>/file")
-    @jwt_required()
+    @active_user_required
     def download_submission_attempt_file(submission_id, attempt_number):
         user = current_user(); row = db.session.get(Submission, submission_id)
         if not row: return jsonify(error="submission not found"), 404
@@ -1090,7 +1100,7 @@ def create_app():
         return send_file(path, as_attachment=True, download_name=attempt.file_name or "submission")
 
     @app.get("/api/submissions/<int:submission_id>/file")
-    @jwt_required()
+    @active_user_required
     def download_submission(submission_id):
         user = current_user(); row = db.session.get(Submission, submission_id)
         if not row or not row.file_key: return jsonify(error="file not found"), 404

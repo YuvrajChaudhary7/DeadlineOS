@@ -125,6 +125,12 @@ async function loadTaskStats() {
   } catch (error) { showMessage(error.message); }
 }
 
+function taskLocalDateTime(value) {
+  const date = new Date(value);
+  const pad = part => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function renderTasks() {
   const host = document.querySelector('#task-list');
   const rows = taskRows.filter(task => (taskFilter === 'archive' || taskFilter === 'all' || (taskFilter === 'todo' ? !task.is_complete : task.is_complete))
@@ -171,10 +177,46 @@ function renderTasks() {
     subtaskForm.onsubmit = async event => { event.preventDefault(); subtaskButton.disabled = true; try { await api(`/personal-tasks/${task.id}/subtasks`, { method: 'POST', body: JSON.stringify({ title: subtaskInput.value }) }); await loadTasks(); } catch (error) { showMessage(error.message); subtaskButton.disabled = false; } };
 
     const actions = document.createElement('div'); actions.className = 'task-actions';
+    let editForm;
     if (!task.is_archived) {
+      const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'button button-quiet button-small'; edit.textContent = 'Edit task';
+      editForm = document.createElement('form'); editForm.className = 'task-edit-form hidden';
+      const editTitleLabel = document.createElement('label'); editTitleLabel.textContent = 'Task title';
+      const editTitle = document.createElement('input'); editTitle.name = 'title'; editTitle.maxLength = 160; editTitle.required = true; editTitle.value = task.title; editTitleLabel.append(editTitle);
+      const editDueLabel = document.createElement('label'); editDueLabel.textContent = 'Due date and time';
+      const editDue = document.createElement('input'); editDue.name = 'due_at'; editDue.type = 'datetime-local'; editDue.required = true; editDue.value = taskLocalDateTime(task.due_at); editDueLabel.append(editDue);
+      const editPriorityLabel = document.createElement('label'); editPriorityLabel.textContent = 'Priority';
+      const editPriority = document.createElement('select'); editPriority.name = 'priority';
+      ['low', 'medium', 'high'].forEach(value => editPriority.add(new Option(value[0].toUpperCase() + value.slice(1), value)));
+      editPriority.value = task.priority; editPriorityLabel.append(editPriority);
+      const editRecurrenceLabel = document.createElement('label'); editRecurrenceLabel.textContent = 'Repeat';
+      const editRecurrence = document.createElement('select'); editRecurrence.name = 'recurrence';
+      [['none', 'Does not repeat'], ['weekly', 'Weekly'], ['monthly', 'Monthly']].forEach(([value, label]) => editRecurrence.add(new Option(label, value)));
+      editRecurrence.value = task.recurrence; editRecurrenceLabel.append(editRecurrence);
+      const editProjectLabel = document.createElement('label'); editProjectLabel.textContent = 'Project workspace';
+      const editProject = document.createElement('select'); editProject.name = 'project_id';
+      editProject.add(new Option('No project', ''));
+      taskProjects.forEach(project => editProject.add(new Option(project.name, String(project.id))));
+      editProject.value = task.project_id ? String(task.project_id) : ''; editProjectLabel.append(editProject);
+      const editDescriptionLabel = document.createElement('label'); editDescriptionLabel.className = 'task-edit-wide'; editDescriptionLabel.textContent = 'Notes';
+      const editDescription = document.createElement('textarea'); editDescription.name = 'description'; editDescription.maxLength = 2000; editDescription.rows = 2; editDescription.value = task.description || ''; editDescriptionLabel.append(editDescription);
+      const editActions = document.createElement('div'); editActions.className = 'task-edit-actions task-edit-wide';
+      const saveEdit = document.createElement('button'); saveEdit.type = 'submit'; saveEdit.className = 'button button-small'; saveEdit.textContent = 'Save task';
+      const cancelEdit = document.createElement('button'); cancelEdit.type = 'button'; cancelEdit.className = 'button button-quiet button-small'; cancelEdit.textContent = 'Cancel';
+      cancelEdit.onclick = () => editForm.classList.add('hidden');
+      editActions.append(saveEdit, cancelEdit);
+      editForm.append(editTitleLabel, editDueLabel, editPriorityLabel, editRecurrenceLabel, editProjectLabel, editDescriptionLabel, editActions);
+      edit.onclick = () => { editForm.classList.toggle('hidden'); if (!editForm.classList.contains('hidden')) editTitle.focus(); };
+      editForm.onsubmit = async event => {
+        event.preventDefault(); saveEdit.disabled = true;
+        const values = { title: editTitle.value, due_at: new Date(editDue.value).toISOString(), priority: editPriority.value,
+          recurrence: editRecurrence.value, project_id: editProject.value ? Number(editProject.value) : null, description: editDescription.value };
+        try { await api(`/personal-tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify(values) }); showMessage('Task updated.', 'success'); await Promise.all([loadTasks(), loadTaskStats()]); }
+        catch (error) { showMessage(error.message); saveEdit.disabled = false; }
+      };
       const toggle = document.createElement('button'); toggle.className = 'button button-small'; toggle.textContent = task.is_complete ? 'Mark to do' : 'Mark complete';
       toggle.onclick = async () => { toggle.disabled = true; try { const result = await api(`/personal-tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify({ is_complete: !task.is_complete }) }); if (result.next_task_id) showMessage('Completed. The next recurring task has been added.', 'success'); await Promise.all([loadTasks(), loadTaskStats()]); } catch (error) { showMessage(error.message); toggle.disabled = false; } };
-      actions.append(toggle);
+      actions.append(edit, toggle);
     }
     const archive = document.createElement('button'); archive.className = 'button button-quiet button-small'; archive.textContent = task.is_archived ? 'Restore' : 'Archive';
     archive.onclick = async () => { try { await api(`/personal-tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify({ is_archived: !task.is_archived }) }); showMessage(task.is_archived ? 'Task restored.' : 'Task moved to archive.', 'success'); await loadTasks(); } catch (error) { showMessage(error.message); } };
@@ -185,6 +227,7 @@ function renderTasks() {
     card.append(head, title, desc, meta, risk, riskReasons);
     if (!task.is_archived) card.append(subtasks, subtaskForm);
     card.append(actions);
+    if (editForm) card.append(editForm);
     return card;
   }));
 }
